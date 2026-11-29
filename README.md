@@ -16,7 +16,7 @@ gaea plugins add https://github.com/xocialize-code/gaea-plugin-ming-image
 Since 0.4.0 `ming-image` is **Ming-Image 0.2 Design** (inclusionAI, 2026-11): 0.1's architecture with a retrained
 connector and DiT. The model id, lanes, memory and options are unchanged; each lane reads its 0.2 tier, which Gaea
 downloads on first use (the 0.1 tiers in the models root are no longer read by `ming-image`, and can be removed if
-nothing else uses them). Against 0.1 on the port's gates, at every lane: exact text 119 of 122 strings (0.1: 117), and
+nothing else uses them). Against 0.1 on the port's gates: exact text 119 of 122 strings at int8 and bf16 and 118 at int4 (0.1: 117, and 116 at int4), and
 transparent backgrounds on 6 of 6 test subjects from the first phrase (4 of 6).
 
 0.2 is worse at one thing: asked for an ordinary opaque image, it often leaves part of the canvas transparent when the
