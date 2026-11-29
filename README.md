@@ -1,6 +1,6 @@
 # gaea-plugin-ming-image
 
-inclusionAI's **Ming-Image 0.1 Design** (MIT) as a [Gaea](https://github.com/xocialize-code/gaea) plugin: a Ling-mini
+inclusionAI's **Ming-Image 0.2 Design** (MIT) as a [Gaea](https://github.com/xocialize-code/gaea) plugin: a Ling-mini
 MoE MLLM conditioning a Z-Image-shaped DiT, with an RGBA VAE. It is a design model, for posters, signage, layouts and
 text on the page, from natural language or a JSON layer schema. It is built on
 [GaeaPluginKit](https://github.com/xocialize-code/gaea-plugin-kit) over
@@ -13,6 +13,20 @@ gaea plugins add https://github.com/xocialize-code/gaea-plugin-ming-image
 
 ## What it offers
 
+Since 0.4.0 `ming-image` is **Ming-Image 0.2 Design** (inclusionAI, 2026-11): 0.1's architecture with a retrained
+connector and DiT. The model id, lanes, memory and options are unchanged; each lane reads its 0.2 tier, which Gaea
+downloads on first use (the 0.1 tiers in the models root are no longer read by `ming-image`, and can be removed if
+nothing else uses them). Against 0.1 on the port's gates, at every lane: exact text 119 of 122 strings (0.1: 117), and
+transparent backgrounds on 6 of 6 test subjects from the first phrase (4 of 6).
+
+0.2 is worse at one thing: asked for an ordinary opaque image, it often leaves part of the canvas transparent when the
+prompt states no background (4 of 6 terse prompts such as "a poster for a jazz festival"; 0.1: 1 of 6) or asks for an
+area "left open" (4 of 20 reserved-zone designs; 0.1: 1). No prompt phrase prevents it. So an image that isn't
+`x-ming.background: transparent` comes back opaque, with whatever the model left clear filled white. A poster drawn
+on a clear canvas becomes a poster on white; a reserved zone the model left clear becomes a white box. State the
+background in the prompt, or let Gaea's prompt enhancer write the structured prompt, to get a full-bleed design.
+`ming-image-layer` is still Ming-Image 0.1 Design-Layer, which has no 0.2 release.
+
 | Model | MES operation | Quality tiers | Notes |
 |---|---|---|---|
 | `ming-image` | `image.generate` | standard, best | 12 steps without CFG (the reference's Design profile). Not a default: Gaea's routes don't change, so a request reaches it by naming it. |
@@ -24,11 +38,11 @@ gaea plugins add https://github.com/xocialize-code/gaea-plugin-ming-image
 - **`count`**: 1–8 images, each with `seed + i`. A request without a seed gets one, reported in `effective`.
 - **Options**, as MES extensions: `x-ming.steps` (1–50), `x-ming.guidance` (1–10, 1 turns CFG off) and
   `x-ming.background` (below).
-- **Transparent backgrounds** (0.2.0): `x-ming.background: "transparent"` draws the design on native alpha and returns a
+- **Transparent backgrounds** (plugin 0.2.0): `x-ming.background: "transparent"` draws the design on native alpha and returns a
   straight-alpha PNG, for stickers, logos and overlays. The package prepends its measured phrase, retries once at the same
   seed with a second phrase when the first image comes back opaque (about twice the time), and floors α below 0.1 to 0.
   The worker checks every image by the package's gate metric (more than 10% of pixels with α ≤ 12), and one that is still
-  opaque carries the warning `background_opaque`. Scenes that fill the frame do; so, sometimes, does glass. `image.matte`
+  opaque carries the warning `background_opaque`. Scenes that fill the frame do. Glass often did on Ming-Image 0.1; on 0.2 the gate's glass bottle comes back transparent. `image.matte`
   can cut a subject out of such an image.
 - **Negative prompts** do nothing (`negative_prompt_ignored`): the model conditions on the prompt alone.
 
@@ -65,8 +79,9 @@ smaller lane and warns (`lane_fallback`, G-23); `gaea models lane ming-image int
 ## Weights
 
 Gaea sends its models root in `configure` (MLXEngine's store by default). Each lane reads its published tier,
-`mlx-community/Ming-Image-0.1-Design-{8bit,bf16,4bit}`, there and downloads it on `prepare` or `materialize` when it's
-missing. The package refuses a snapshot whose quantization isn't the lane's, or the Design-Layer checkpoint.
+`mlx-community/Ming-Image-0.2-Design-{8bit,bf16,4bit}`, there and downloads it on `prepare` or `materialize` when it's
+missing. The package refuses a snapshot whose quantization isn't the lane's, or the Design-Layer checkpoint. `ming-image-layer` reads
+`mlx-community/Ming-Image-0.1-Design-Layer-{8bit,bf16,4bit}`.
 
 ## Build and check locally
 
@@ -97,4 +112,4 @@ same: int8 at 1024², int8 at 1280×720, int8 at 768×512 (drawn at 1248×832), 
 
 ## Licence
 
-The plugin is Apache-2.0 (Gaea G-21). Ming-Image 0.1 Design's weights are MIT (inclusionAI), and ming-image-swift is MIT.
+The plugin is Apache-2.0 (Gaea G-21). Ming-Image 0.2 Design's and 0.1 Design-Layer's weights are MIT (inclusionAI), and ming-image-swift is MIT.

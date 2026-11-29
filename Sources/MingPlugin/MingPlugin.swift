@@ -7,9 +7,11 @@ import MLXMingImage
 import MLXToolKit
 import MingImage
 
-// gaea-plugin-ming-image: inclusionAI's Ming-Image 0.1 Design (MIT) as a Gaea plugin, on ming-image-swift through
+// gaea-plugin-ming-image: inclusionAI's Ming-Image 0.2 Design (MIT) as a Gaea plugin, on ming-image-swift through
 // MLXServeEngine (Gaea AB-T-0388). A Ling-mini MoE MLLM conditions a Z-Image-shaped DiT; the VAE decodes RGBA.
 // It is a design model: posters, signage, layouts and text on a page, from natural language or a JSON layer schema.
+// Since 0.4.0 `ming-image` is the 0.2 release: 0.1's architecture with a retrained connector and DiT, so the lanes,
+// footprints and options are unchanged and each lane reads its 0.2 tier.
 //
 // One model, `ming-image`, on image.generate, with the package's quants as lanes: int8 (the default, as in
 // mlx-image-runtime's catalog), bf16 and int4, with the package's measured footprints. Every lane peaks while the MLLM
@@ -25,7 +27,7 @@ import MingImage
 // PNG. Glass and other transparent subjects can still come back opaque, so every image is checked, and one without alpha
 // carries the warning `background_opaque` (Base §10.1 lets an engine use a code no registry defines).
 //
-// Not offered yet: the Design-Layer checkpoint's layer decomposition, which no MES operation describes (AB-T-0388).
+// The Design-Layer checkpoint's layer decomposition is `ming-image-layer` (LayerPlugin.swift); it has no 0.2 release.
 
 public let modelID = "ming-image"
 public let maxPixels = 2048 * 2048
@@ -197,7 +199,7 @@ let params: JSONValue = [
 
 let offerModel: JSONValue = [
     "id": .string(modelID), "title": "Ming-Image Design",
-    "license": ["spdx": "MIT", "commercial_use": true, "terms_url": "https://huggingface.co/inclusionAI/Ming-Image-0.1-Design"],
+    "license": ["spdx": "MIT", "commercial_use": true, "terms_url": "https://huggingface.co/inclusionAI/Ming-Image-0.2-Design"],
     "memory_class": "large", "speed_class": "standard", "quality_tiers": ["standard", "best"],
     "notes": .string("A design model: posters, signage, layouts and legible text, from natural language or a JSON layer schema. "
         + "Drawn in its 1024² or 2048² bucket at the requested aspect (the size drawn is reported). "
@@ -207,12 +209,12 @@ let offerModel: JSONValue = [
 
 public let mingPlugin = GaeaPluginDefinition(
     id: "com.xocialize.gaea.ming-image",
-    version: "0.3.2",
+    version: "0.4.0",
     minGaea: "0.7.0",
     team: "CFZS6RXUCP",
     repo: "https://github.com/xocialize-code/gaea-plugin-ming-image",
     title: "Ming-Image",
-    summary: "inclusionAI Ming-Image 0.1 Design and Design-Layer (MIT): a Ling-mini MoE MLLM conditioning a Z-Image-shaped "
+    summary: "inclusionAI Ming-Image 0.2 Design and 0.1 Design-Layer (MIT): a Ling-mini MoE MLLM conditioning a Z-Image-shaped "
         + "DiT, for design work (posters, signage, layouts and text, in 1024² and 2048² buckets) and for splitting a flat "
         + "design into editable layers.",
     license: "Apache-2.0",

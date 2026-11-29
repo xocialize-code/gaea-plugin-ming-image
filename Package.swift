@@ -1,7 +1,7 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// gaea-plugin-ming-image: inclusionAI's Ming-Image 0.1 Design (MIT) as a Gaea plugin. One worker executable built on
+// gaea-plugin-ming-image: inclusionAI's Ming-Image 0.2 Design and 0.1 Design-Layer (MIT) as a Gaea plugin. One worker executable built on
 // GaeaPluginKit over ming-image-swift, packaged as a signed .gaeaplugin by scripts/build-plugin.sh.
 //
 // ming-inproc is not part of the plugin: it runs the same package in-process through MLXServeEngine, with the same
@@ -16,7 +16,7 @@ let package = Package(
     dependencies: [
         kitPath.map { .package(path: $0) }
             ?? .package(url: "https://github.com/xocialize-code/gaea-plugin-kit.git", from: "0.14.1"), // 0.14.1 on: the manifest names the engine actually linked (AB-L-0366)
-        .package(url: "https://github.com/xocialize/ming-image-swift.git", exact: "0.3.1"), // its newest; admits mlx-swift 0.33.x (ml-explore from 0.32.3)
+        .package(url: "https://github.com/xocialize/ming-image-swift.git", exact: "0.4.1"), // Design is Ming-Image 0.2, opaque requests flattened over white; admits mlx-swift 0.33.x (ml-explore from 0.32.3)
         // mlx-engine-swift 0.82.1, the first on the fleet's mlx-swift 0.33.1.
         .package(url: "https://github.com/xocialize/mlx-engine-swift.git", from: "0.82.1"),
         // The fleet's mlx-swift fork, as mlx-engine-swift 0.82.1 takes it: 0.33.1 is upstream 0.33.0 with the vendored
