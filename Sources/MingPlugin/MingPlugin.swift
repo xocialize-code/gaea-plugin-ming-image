@@ -27,7 +27,7 @@ import MingImage
 // PNG. Glass and other transparent subjects can still come back opaque, so every image is checked, and one without alpha
 // carries the warning `background_opaque` (Base §10.1 lets an engine use a code no registry defines).
 //
-// The Design-Layer checkpoint's layer decomposition is `ming-image-layer` (LayerPlugin.swift); it has no 0.2 release.
+// The Design-Layer checkpoint's layer decomposition is `ming-image-layer` (LayerPlugin.swift), on 0.2 since 0.5.0.
 
 public let modelID = "ming-image"
 public let maxPixels = 2048 * 2048
@@ -203,18 +203,20 @@ let offerModel: JSONValue = [
     "memory_class": "large", "speed_class": "standard", "quality_tiers": ["standard", "best"],
     "notes": .string("A design model: posters, signage, layouts and legible text, from natural language or a JSON layer schema. "
         + "Drawn in its 1024² or 2048² bucket at the requested aspect (the size drawn is reported). "
-        + "x-ming.background: transparent gives native alpha; glass and see-through subjects may still come back opaque. "
+        + "x-ming.background: transparent gives native alpha; a scene that fills the frame may still come back opaque. "
+        + "Any other image is returned opaque: where the model left the canvas clear (often, when the prompt states no "
+        + "background) it is filled white. "
         + "Not for exact operational text; negative prompts do nothing."),
 ]
 
 public let mingPlugin = GaeaPluginDefinition(
     id: "com.xocialize.gaea.ming-image",
-    version: "0.4.0",
+    version: "0.5.0",
     minGaea: "0.7.0",
     team: "CFZS6RXUCP",
     repo: "https://github.com/xocialize-code/gaea-plugin-ming-image",
     title: "Ming-Image",
-    summary: "inclusionAI Ming-Image 0.2 Design and 0.1 Design-Layer (MIT): a Ling-mini MoE MLLM conditioning a Z-Image-shaped "
+    summary: "inclusionAI Ming-Image 0.2 Design and Design-Layer (MIT): a Ling-mini MoE MLLM conditioning a Z-Image-shaped "
         + "DiT, for design work (posters, signage, layouts and text, in 1024² and 2048² buckets) and for splitting a flat "
         + "design into editable layers.",
     license: "Apache-2.0",

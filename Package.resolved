@@ -1,5 +1,5 @@
 {
-  "originHash" : "045aee28fe461d48f1a1ffefc7f59c0ec649a6a787049439530ec55150a02e14",
+  "originHash" : "5200f1eb884d3399aadc0218b741daffde174d440acc6a4a7d5223d61617ae5f",
   "pins" : [
     {
       "identity" : "designscaffold",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/xocialize/ming-image-swift.git",
       "state" : {
-        "revision" : "2bd363ec2428a680f25493efbd409dd3ed8f0ff4",
-        "version" : "0.4.1"
+        "revision" : "a020edfdd54c9a6c3a170e66bf90261602636843",
+        "version" : "0.5.0"
       }
     },
     {

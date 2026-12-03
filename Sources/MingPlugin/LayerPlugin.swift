@@ -5,7 +5,7 @@ import MLXMingImage
 import MLXToolKit
 import MingImage
 
-// ming-image-layer: inclusionAI's Ming-Image 0.1 Design-Layer (MIT) on MES image.decompose (Image §3.2, RFC 0004), over
+// ming-image-layer: inclusionAI's Ming-Image 0.2 Design-Layer (MIT; 0.1 until plugin 0.5.0) on MES image.decompose (Image §3.2, RFC 0004), over
 // ming-image-swift's MingImageLayerPackage (MLXEngine `layerDecompose`, Gaea AB-T-0390). A flat design in, its layers
 // out: straight-alpha RGBA, front-most first, the background last, plus the model's own composite when asked.
 //
@@ -103,7 +103,25 @@ let decompose = EngineOperation("image.decompose") { job, session in
     var effective = plan.effective
     effective["layer_count"] = .int(Int64(response.layers.count))
     if let w = first.width, let h = first.height { effective["size"] = ["width": .int(Int64(w)), "height": .int(Int64(h))] }
-    return RunResult(outputs: outputs, effective: effective)
+    // Ming-Image 0.2 Design-Layer now and then returns the back-most layer partly transparent at the 1024 bucket (one seed
+    // in four on the jazz poster's three-layer plan; never at 512, never on 0.1). A stack with no opaque bottom shows
+    // whatever is behind it, so say so; the composite, a re-run with another seed, or `quality: draft` avoids it.
+    var warnings: [Warning] = []
+    if response.layers.count > 1, let back = response.layers.last, backLayerIsTranslucent(back) {
+        warnings.append(Warning(code: "back_layer_translucent",
+                                message: "The back-most layer came back partly transparent, so the stack has no opaque "
+                                    + "bottom. Run it again with another seed or at draft quality, or use the composite.",
+                                param: "seed"))
+    }
+    return RunResult(outputs: outputs, effective: effective, warnings: warnings)
+}
+
+/// More than 10% of the layer's pixels below α 0.95 (α ≤ 241 on 8-bit alpha).
+public func backLayerIsTranslucent(_ layer: Image) -> Bool {
+    guard let rgba = try? MingImageIO.straightRGBA(layer), !rgba.pixels.isEmpty else { return false }
+    var soft = 0
+    for i in stride(from: 3, to: rgba.pixels.count, by: 4) where rgba.pixels[i] <= 241 { soft += 1 }
+    return Double(soft) / Double(rgba.pixels.count / 4) > 0.10
 }
 
 public let layerLanes: [LaneDefinition] = [Quant.int8, .bf16, .int4].map { quant in
@@ -130,10 +148,12 @@ let layerParams: JSONValue = [
 let layerOfferModel: JSONValue = [
     "id": .string(layerModelID), "title": "Ming-Image Design-Layer",
     "license": ["spdx": "MIT", "commercial_use": true,
-                "terms_url": "https://huggingface.co/inclusionAI/Ming-Image-0.1-Design-Layer"],
+                "terms_url": "https://huggingface.co/inclusionAI/Ming-Image-0.2-Design-Layer"],
     "memory_class": "large", "speed_class": "standard", "quality_tiers": ["draft", "standard", "best"],
-    "notes": .string("Splits a flat design (a poster, a card, signage, a UI) into up to 12 editable RGBA layers, front-most "
-        + "first. Best with a plan, front-most first: \"Layer 1: the headline text … Layer 2: the red badge …\". "
+    "notes": .string("Splits a flat design (a poster, a card, signage, a UI) or a character illustration into up to 12 "
+        + "editable RGBA layers, front-most first. Best with a plan, front-most first: \"Layer 1: the headline text … "
+        + "Layer 2: the red badge …\". A layer can name a box instead: \"Layer 1: The foreground element at bbox "
+        + "[x0, y0, x1, y1] (normalized 0-999 coordinates on a 1000x1000 scale, xyxy); target: the vase.\" "
         + "draft works at 512, standard and best at 1024, at the input's aspect."),
 ]
 

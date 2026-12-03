@@ -25,7 +25,13 @@ area "left open" (4 of 20 reserved-zone designs; 0.1: 1). No prompt phrase preve
 `x-ming.background: transparent` comes back opaque, with whatever the model left clear filled white. A poster drawn
 on a clear canvas becomes a poster on white; a reserved zone the model left clear becomes a white box. State the
 background in the prompt, or let Gaea's prompt enhancer write the structured prompt, to get a full-bleed design.
-`ming-image-layer` is still Ming-Image 0.1 Design-Layer, which has no 0.2 release.
+Since 0.5.0 `ming-image-layer` is **Ming-Image 0.2 Design-Layer** (its weights came out on 2026-12-01), the same kind
+of swap. On six decompositions of real signage stills its layers put back together match the input better than 0.1's
+on every one, at every lane (+0.6 to +2.3 dB). It adds two kinds of plan: a layer named by a box, and character parts
+(below). Two cautions. On one of the six stills, at int8 and bf16, the headline came out in the logo layer rather than its
+own, so check a decomposition against its plan. And at 1024, 0.2 now and then returns the back-most layer partly
+transparent (one seed in four on the jazz poster's three-layer plan; never at 512, never on 0.1): the job then carries
+the warning `back_layer_translucent`, and another seed, `quality: draft` or the composite avoids it.
 
 | Model | MES operation | Quality tiers | Notes |
 |---|---|---|---|
@@ -50,12 +56,17 @@ background in the prompt, or let Gaea's prompt enhancer write the structured pro
 
 | Model | MES operation | Quality tiers | Notes |
 |---|---|---|---|
-| `ming-image-layer` | `image.decompose` | draft, standard, best | Ming-Image 0.1 Design-Layer: a flat design into up to 12 straight-alpha RGBA layers, front-most first, plus its own composite. 12 steps, guidance 2 (the reference's Layer profile). |
+| `ming-image-layer` | `image.decompose` | draft, standard, best | Ming-Image 0.2 Design-Layer: a flat design or a character illustration into up to 12 straight-alpha RGBA layers, front-most first, plus its own composite. 12 steps, guidance 2 (the reference's Layer profile). |
 
 - **The plan** is the prompt, front-most first: "Decompose this image into 3 layers. Layer 1: the words … Layer 2: the
   saxophone … Layer 3: the background." Without one the model chooses, and its split is much rougher: on the jazz
   poster, 4 unplanned layers repeated the saxophone and left one nearly empty, where a 3-layer plan gave the headline,
   the saxophone and the background, one each.
+- **A layer by its box** (0.2): "Layer 1: The foreground element at bbox [491, 546, 624, 813] (normalized 0-999
+  coordinates on a 1000x1000 scale, xyxy); target: The cat figurine." On upstream's sample, five boxed objects each
+  came out alone on a layer, with the background filled in behind them.
+- **Character parts** (0.2): a plan of parts in front-to-back order ("Layer 1: Front Hair. … Layer 2: Eyes. … Layer
+  11: Background.") returns one part per layer, for rigging and 2D animation.
 - **`layer_count`**: 1–12 (`limits.max_layer_count`). A plan's stated count must agree with it. Without either, the
   package makes 4 layers, or 5 with a plan that states none; `effective.layer_count` says how many came back.
 - **Sizes.** The package works at the input's aspect in its 1024 bucket, or 512 at `quality: draft` (`resolution` in
@@ -81,7 +92,7 @@ smaller lane and warns (`lane_fallback`, G-23); `gaea models lane ming-image int
 Gaea sends its models root in `configure` (MLXEngine's store by default). Each lane reads its published tier,
 `mlx-community/Ming-Image-0.2-Design-{8bit,bf16,4bit}`, there and downloads it on `prepare` or `materialize` when it's
 missing. The package refuses a snapshot whose quantization isn't the lane's, or the Design-Layer checkpoint. `ming-image-layer` reads
-`mlx-community/Ming-Image-0.1-Design-Layer-{8bit,bf16,4bit}`.
+`mlx-community/Ming-Image-0.2-Design-Layer-{8bit,bf16,4bit}`.
 
 ## Build and check locally
 
@@ -112,4 +123,4 @@ same: int8 at 1024², int8 at 1280×720, int8 at 768×512 (drawn at 1248×832), 
 
 ## Licence
 
-The plugin is Apache-2.0 (Gaea G-21). Ming-Image 0.2 Design's and 0.1 Design-Layer's weights are MIT (inclusionAI), and ming-image-swift is MIT.
+The plugin is Apache-2.0 (Gaea G-21). Ming-Image 0.2 Design's and Design-Layer's weights are MIT (inclusionAI), and ming-image-swift is MIT.
