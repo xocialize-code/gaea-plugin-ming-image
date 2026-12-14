@@ -20,7 +20,8 @@ import MingPlugin
 //               [--steps 12] [--guidance 2] [--seed 42] [--models-root <dir>] [--out-dir <dir>] [--once]
 //
 // Design-Layer (image.decompose) instead: the layers are written to --out-dir as layers-<i>.png (0 front-most) and the
-// composite as composite-0.png, the names the worker gives them.
+// composite as composite-0.png, the names the worker gives them. "back_layer_translucent" in the JSON line says whether
+// the worker would warn so on that stack.
 
 var args = Array(CommandLine.arguments.dropFirst())
 func option(_ name: String) -> String? {
@@ -86,6 +87,10 @@ if let decomposePath {
             result["layer_count"] = stack.layers.count
             result["out_width"] = stack.layers.first?.width
             result["out_height"] = stack.layers.first?.height
+            // The worker's warning, by the worker's test (LayerPlugin.swift).
+            if stack.layers.count > 1, let back = stack.layers.last {
+                result["back_layer_translucent"] = backLayerIsTranslucent(back, input: input)
+            }
             if let outDir {
                 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
                 for (i, layer) in stack.layers.enumerated() {

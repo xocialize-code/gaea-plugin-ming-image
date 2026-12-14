@@ -105,9 +105,11 @@ let decompose = EngineOperation("image.decompose") { job, session in
     if let w = first.width, let h = first.height { effective["size"] = ["width": .int(Int64(w)), "height": .int(Int64(h))] }
     // Ming-Image 0.2 Design-Layer now and then returns the back-most layer partly transparent at the 1024 bucket (one seed
     // in four on the jazz poster's three-layer plan; never at 512, never on 0.1). A stack with no opaque bottom shows
-    // whatever is behind it, so say so; the composite, a re-run with another seed, or `quality: draft` avoids it.
+    // whatever is behind it, so say so; the composite, a re-run with another seed, or `quality: draft` avoids it. Only
+    // where the input is opaque: on a cut-out the back layer follows the input's transparency, which no seed changes
+    // (AB-A-0375).
     var warnings: [Warning] = []
-    if response.layers.count > 1, let back = response.layers.last, backLayerIsTranslucent(back) {
+    if response.layers.count > 1, let back = response.layers.last, backLayerIsTranslucent(back, input: plan.request.image) {
         warnings.append(Warning(code: "back_layer_translucent",
                                 message: "The back-most layer came back partly transparent, so the stack has no opaque "
                                     + "bottom. Run it again with another seed or at draft quality, or use the composite.",
@@ -116,12 +118,40 @@ let decompose = EngineOperation("image.decompose") { job, session in
     return RunResult(outputs: outputs, effective: effective, warnings: warnings)
 }
 
-/// More than 10% of the layer's pixels below α 0.95 (α ≤ 241 on 8-bit alpha).
-public func backLayerIsTranslucent(_ layer: Image) -> Bool {
-    guard let rgba = try? MingImageIO.straightRGBA(layer), !rgba.pixels.isEmpty else { return false }
-    var soft = 0
-    for i in stride(from: 3, to: rgba.pixels.count, by: 4) where rgba.pixels[i] <= 241 { soft += 1 }
-    return Double(soft) / Double(rgba.pixels.count / 4) > 0.10
+/// Below this share of the canvas opaque in the input, `backLayerIsTranslucent` doesn't judge: too little of the stack
+/// can be opaque for its bottom to matter.
+public let backLayerMinOpaqueInputShare = 0.05
+
+/// More than 10% of the layer's pixels below α 0.95 (α ≤ 241 on 8-bit alpha), counting only the pixels where `input`
+/// is at α 0.95 or above (α ≥ 242). The input is sampled nearest to the layer's size (the layer is at the 512 or 1024
+/// bucket, the input at its own size). On an opaque input every pixel counts, so the verdict is the whole-layer one; on
+/// a cut-out the clear part, where every layer is clear by design, is left out. When under 5% of the input is opaque
+/// (`backLayerMinOpaqueInputShare`), or the input can't be read back, there is nothing to judge and it returns false.
+/// With no input it counts every pixel, as plugin 0.5.0 did.
+public func backLayerIsTranslucent(_ layer: Image, input: Image? = nil) -> Bool {
+    guard let rgba = try? MingImageIO.straightRGBA(layer), rgba.width > 0, rgba.height > 0,
+          rgba.pixels.count >= rgba.width * rgba.height * 4 else { return false }
+    let (w, h) = (rgba.width, rgba.height)
+    var mask: MingImageIO.RGBA?
+    if let input {
+        guard let decoded = try? MingImageIO.straightRGBA(input), decoded.width > 0, decoded.height > 0,
+              decoded.pixels.count >= decoded.width * decoded.height * 4 else { return false }
+        mask = decoded
+    }
+    var counted = 0, soft = 0
+    for y in 0..<h {
+        let iy = mask.map { min($0.height - 1, (2 * y + 1) * $0.height / (2 * h)) } ?? 0
+        for x in 0..<w {
+            if let mask {
+                let ix = min(mask.width - 1, (2 * x + 1) * mask.width / (2 * w))
+                if mask.pixels[(iy * mask.width + ix) * 4 + 3] < 242 { continue }
+            }
+            counted += 1
+            if rgba.pixels[(y * w + x) * 4 + 3] <= 241 { soft += 1 }
+        }
+    }
+    guard Double(counted) >= backLayerMinOpaqueInputShare * Double(w * h) else { return false }
+    return Double(soft) / Double(counted) > 0.10
 }
 
 public let layerLanes: [LaneDefinition] = [Quant.int8, .bf16, .int4].map { quant in

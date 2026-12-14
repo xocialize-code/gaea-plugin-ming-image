@@ -31,7 +31,10 @@ on every one, at every lane (+0.6 to +2.3 dB). It adds two kinds of plan: a laye
 (below). Two cautions. On one of the six stills, at int8 and bf16, the headline came out in the logo layer rather than its
 own, so check a decomposition against its plan. And at 1024, 0.2 now and then returns the back-most layer partly
 transparent (one seed in four on the jazz poster's three-layer plan; never at 512, never on 0.1): the job then carries
-the warning `back_layer_translucent`, and another seed, `quality: draft` or the composite avoids it.
+the warning `back_layer_translucent`, and another seed, `quality: draft` or the composite avoids it. Since 0.5.1 the
+warning counts only the pixels where the input is opaque (α ≥ 0.95), and doesn't judge an input under 5% opaque: on a
+cut-out the back layer is clear wherever the input is, which no seed changes (AB-A-0375). On opaque inputs it fires
+exactly as before.
 
 | Model | MES operation | Quality tiers | Notes |
 |---|---|---|---|

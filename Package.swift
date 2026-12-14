@@ -51,5 +51,14 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // Model-free checks of the plugin's own logic (synthetic images; no weights, no GPU).
+        .testTarget(
+            name: "MingPluginTests",
+            dependencies: [
+                "MingPlugin",
+                .product(name: "MLXMingImage", package: "ming-image-swift"),
+                .product(name: "MLXToolKit", package: "mlx-engine-swift"),
+            ]
+        ),
     ]
 )
