@@ -14,6 +14,9 @@
 # Decompose cases (ming-image-layer): the 1024² poster into 4 layers at 1024 and at 512 (draft) on int8 and at 512 on
 # int4, with a 3-layer plan, and the 1280×720 poster at its aspect; every layer and the composite compared file by file.
 # A decompose takes minutes (about 6 at 1024, 2 at 512), so the in-process side runs once.
+#
+# Last, scripts/golden-compare.sh hashes the outputs over GPP and compares them with the last release's list in
+# goldens/<version>/sha256.txt (committed), and on a passing run keeps this version's list there.
 set -uo pipefail
 ROOT=${0:A:h:h}
 cd $ROOT
@@ -104,4 +107,6 @@ layers decompose-draft int8 poster-1024.png 4 512
 layers decompose-wide int8 poster-1280x720.png 4 1024
 
 say "== $pass passed, $fail failed"
-exit $(( fail > 0 ))
+# The outputs' hashes against the last release's, kept in goldens/ (build-plugin.sh wipes dist/); see golden-compare.sh.
+GOLDEN_PASSED=$(( fail == 0 )) $ROOT/scripts/golden-compare.sh $OUT 2>&1 | tee -a $LOG
+exit $(( fail > 0 || ${pipestatus[1]} != 0 ))

@@ -121,8 +121,11 @@ MLXServeEngine, the reference Gaea's runs are compared against.
 scripts/golden.sh <out-dir>
 ```
 
-`golden.sh` runs three seeded jobs over GPP on the signed bundle and through `ming-inproc` and needs each pair the
-same: int8 at 1024², int8 at 1280×720, int8 at 768×512 (drawn at 1248×832), and int4 at 1024².
+`golden.sh` runs seeded jobs over GPP on the signed bundle and through `ming-inproc` and needs each pair the
+same: int8 at 1024², int8 at 1280×720, int8 at 768×512 (drawn at 1248×832), and int4 at 1024², the transparent cases,
+and the decompose cases (its header lists them). It then hashes every output over GPP and compares the list with the
+last release's in `goldens/<version>/sha256.txt` (`scripts/golden-compare.sh`). The lists are committed because
+`build-plugin.sh` wipes `dist/`. A passing run of a new version writes its list there to commit with the release.
 
 ## Licence
 
